@@ -263,6 +263,12 @@
   .painel-totais.avaliacoes .total-item span{letter-spacing:.12em;}
   .total-gauge{align-items:center; text-align:center; gap:2px; position:relative; overflow:hidden; padding:14px 12px 10px;}
   .total-gauge::after{content:""; position:absolute; inset:0; pointer-events:none; opacity:.55;}
+  .total-gauge.rep-otimo::after{background:radial-gradient(circle at 50% 90%, rgba(46,224,138,.22), transparent 62%);}
+  .total-gauge.rep-bom::after{background:radial-gradient(circle at 50% 90%, rgba(240,200,74,.20), transparent 62%);}
+  .total-gauge.rep-regular::after{background:radial-gradient(circle at 50% 90%, rgba(240,136,62,.20), transparent 62%);}
+  .total-gauge.rep-ruim::after{background:radial-gradient(circle at 50% 90%, rgba(229,72,77,.20), transparent 62%);}
+  .painel-totais.avaliacoes .total-item b em{font-style:normal; font-size:15px; color:var(--ink-soft); margin-left:8px; font-weight:600;}
+  .total-item b em{font-style:normal; font-size:13px; color:var(--ink-soft); margin-left:7px;}
   .total-gauge.g-esmeralda::after{background:radial-gradient(circle at 50% 90%, rgba(46,224,138,.22), transparent 62%);}
   .total-gauge.g-ambar::after{background:radial-gradient(circle at 50% 90%, rgba(240,200,74,.20), transparent 62%);}
   .total-gauge.g-coral::after{background:radial-gradient(circle at 50% 90%, rgba(239,122,95,.20), transparent 62%);}
@@ -330,6 +336,19 @@
   .rank-linha.zero{opacity:.45;}
   .rank-linha.zero .barra-trilho{height:7px;}
   .rank-mais{margin-top:14px;}
+
+  [data-rec-tipo]{cursor:pointer; border-radius:8px; transition:background .12s, box-shadow .12s;}
+  .barra-linha[data-rec-tipo]{padding:2px 6px; margin:0 -6px;}
+  .rank-linha[data-rec-tipo]{padding:4px 6px; margin:0 -6px;}
+  [data-rec-tipo]:hover{background:var(--amber-soft);}
+  [data-rec-tipo]:focus-visible{outline:2px solid var(--amber); outline-offset:2px;}
+  [data-rec-ativo]{background:var(--amber-soft); box-shadow:inset 0 0 0 1px var(--gold);}
+  g[data-rec-tipo]{cursor:pointer;}
+  .ga-sel .ga-barra{stroke:var(--ink); stroke-width:1.6; opacity:1;}
+  .recorte-barra{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    margin:-6px 0 16px; padding:10px 14px; border:1px solid var(--gold); border-radius:10px; background:var(--amber-soft);}
+  .recorte-selo{font-size:13px; color:var(--amber-deep);}
+  .recorte-selo b{color:var(--ink);}
 
   .legenda-notas{display:flex; flex-wrap:wrap; gap:18px; margin-top:18px; padding-top:14px; border-top:1px solid var(--line); font-size:12px; color:var(--ink-soft);}
   .legenda-notas span{display:inline-flex; align-items:center; gap:6px;}
@@ -1565,6 +1584,7 @@ auto(true);
     screen:"login",
     painelAba:"inicio",
     mesesTudo:false,
+    recorte:null,
     ranqueTudo:false,
     trilhoAberto:false,
     currentUser:null,
@@ -2495,10 +2515,48 @@ auto(true);
     return assunto === "VEÍCULOS" || assunto === "MULTAS";
   }
 
-  function barra(rotulo, valor, maximo, cor, total){
+  function attrRecorte(rec){
+    if(!rec) return '';
+    var ativo = recorteIgual(state.recorte, rec);
+    return ' role="button" tabindex="0" data-rec-tipo="' + esc(rec.tipo) + '"' +
+      ' data-rec-valor="' + esc(String(rec.valor)) + '"' +
+      ' data-rec-mes="' + esc(rec.mes || "") + '"' +
+      ' data-rec-rotulo="' + esc(rec.rotulo || "") + '"' +
+      ' title="' + (ativo ? "Clique para limpar o filtro da planilha" : "Clique para filtrar a planilha") + '"' +
+      (ativo ? ' data-rec-ativo="1"' : '');
+  }
+
+  function recorteIgual(a, b){
+    if(!a || !b) return false;
+    return a.tipo === b.tipo && String(a.valor) === String(b.valor) && (a.mes || "") === (b.mes || "");
+  }
+
+  function aplicarRecorte(regs){
+    var r = state.recorte;
+    if(!r) return regs;
+    return regs.filter(function(x){
+      var i = x.item;
+      if(r.mes && mesDoItem(i) !== r.mes) return false;
+      if(r.tipo === "assunto") return (String(i.assunto || "").trim() || "Sem assunto") === String(r.valor);
+      if(r.tipo === "situacao") return estadoColeta(i) === r.valor;
+      if(r.tipo === "grupo"){
+        var g = grupoAssunto(i.assunto);
+        return (g === "veiculos" || g === "cnh") ? g === r.valor : r.valor === "outros";
+      }
+      if(r.tipo === "nota") return typeof i.nota === "number" && i.nota === Number(r.valor);
+      return true;
+    });
+  }
+
+  function pctAvaliadas(valor, total){
+    if(!total) return '';
+    return '<em>' + Math.round((valor / total) * 100) + '%</em>';
+  }
+
+  function barra(rotulo, valor, maximo, cor, total, rec){
     var pct = maximo > 0 ? Math.round((valor / maximo) * 100) : 0;
     var parte = (total && total > 0) ? Math.round((valor / total) * 100) : null;
-    return '<div class="barra-linha' + (valor ? '' : ' zero') + '">' +
+    return '<div class="barra-linha' + (valor ? '' : ' zero') + '"' + (valor ? attrRecorte(rec) : '') + '>' +
       '<span class="barra-rotulo">' + esc(rotulo) + '</span>' +
       '<div class="barra-trilho"><div class="barra-cheia' + (cor ? " " + cor : "") + '" style="width:' + pct + '%"></div></div>' +
       '<span class="barra-valor"><b>' + valor + '</b>' +
@@ -2507,10 +2565,10 @@ auto(true);
     '</div>';
   }
 
-  function barraRanque(pos, rotulo, valor, maximo, total){
+  function barraRanque(pos, rotulo, valor, maximo, total, rec){
     var pct = maximo > 0 ? Math.round((valor / maximo) * 100) : 0;
     var parte = (total && total > 0) ? Math.round((valor / total) * 100) : 0;
-    return '<div class="rank-linha' + (valor ? '' : ' zero') + (valor && pos <= 3 ? ' rank-' + pos : '') + '">' +
+    return '<div class="rank-linha' + (valor ? '' : ' zero') + (valor && pos <= 3 ? ' rank-' + pos : '') + '"' + (valor ? attrRecorte(rec) : '') + '>' +
       '<span class="rank-pos">' + (valor ? pos + 'º' : '—') + '</span>' +
       '<div class="rank-corpo">' +
         '<div class="rank-cab">' +
@@ -2522,7 +2580,7 @@ auto(true);
     '</div>';
   }
 
-  function ranque(pares, total, limite){
+  function ranque(pares, total, limite, recDe){
     var ordenado = pares.slice().sort(function(a, b){
       if(b[1] !== a[1]) return b[1] - a[1];
       return String(a[0]).localeCompare(String(b[0]));
@@ -2534,7 +2592,7 @@ auto(true);
       resto = ordenado.length - limite;
     }
     var html = '<div class="rank-lista">' + mostrar.map(function(x, idx){
-      return barraRanque(idx + 1, x[0], x[1], maximo, total);
+      return barraRanque(idx + 1, x[0], x[1], maximo, total, recDe ? recDe(x[0]) : null);
     }).join('') + '</div>';
     if(resto) html += '<button class="btn btn-neutro btn-mini rank-mais" id="rank-mais">Ver os outros ' + resto + '</button>';
     else if(limite && state.ranqueTudo && ordenado.length > limite) html += '<button class="btn btn-neutro btn-mini rank-mais" id="rank-mais">Mostrar só o top ' + limite + '</button>';
@@ -2589,7 +2647,8 @@ auto(true);
       var cx = L + passo * idx + passo / 2;
       var y = py(v), alt = Math.max(v > 0 ? 2 : 0, T + areaH - y);
       var classe = "ga-mes" + (m === melhor && v > 0 ? " ga-top" : "") + (m === atual ? " ga-atual" : "");
-      colunas += '<g class="' + classe + '">' +
+      colunas += '<g class="' + classe + (recorteIgual(state.recorte, {tipo:"mes", valor:m, mes:m}) ? " ga-sel" : "") + '"' +
+        (v ? attrRecorte({tipo:"mes", valor:m, mes:m, rotulo:"Mês " + rotuloMes(m)}) : '') + '>' +
         '<title>' + rotuloMes(m) + ' · ' + v + ' registro(s)</title>' +
         '<rect class="ga-hover" x="' + (cx - passo / 2).toFixed(1) + '" y="' + T + '" width="' + passo.toFixed(1) + '" height="' + areaH + '"/>' +
         '<rect class="ga-barra" x="' + (cx - larg / 2).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + larg.toFixed(1) + '" height="' + alt.toFixed(1) + '"/>' +
@@ -2647,9 +2706,9 @@ auto(true);
     var porSituacao = {naoRespondidas:0, pendentes:0, respondidas:0};
     itSit.forEach(function(i){ porSituacao[estadoColeta(i)]++; });
     var linhasSituacao = [
-      ["Não respondidas", porSituacao.naoRespondidas, "vermelha"],
-      ["Pendentes", porSituacao.pendentes, "ambar"],
-      ["Respondidas", porSituacao.respondidas, "verde"]
+      ["Não respondidas", porSituacao.naoRespondidas, "vermelha", "naoRespondidas"],
+      ["Pendentes", porSituacao.pendentes, "ambar", "pendentes"],
+      ["Respondidas", porSituacao.respondidas, "verde", "respondidas"]
     ];
     var maiorSituacao = Math.max(porSituacao.naoRespondidas, porSituacao.pendentes, porSituacao.respondidas, 1);
 
@@ -2684,7 +2743,8 @@ auto(true);
     for(var n2 = 10; n2 >= 0; n2--){
       var qtd = porNota[n2];
       var pct = notas.length ? Math.round((qtd / notas.length) * 100) : 0;
-      escalaNotas += '<div class="barra-linha' + (qtd ? '' : ' zero') + '">' +
+      escalaNotas += '<div class="barra-linha' + (qtd ? '' : ' zero') + '"' +
+        (qtd ? attrRecorte({tipo:"nota", valor:n2, mes:mesDaSecao("avaliacoes"), rotulo:"Nota " + n2}) : '') + '>' +
         '<span class="barra-rotulo">Nota ' + n2 + '</span>' +
         '<div class="barra-trilho"><div class="barra-cheia ' + faixaNota(n2) + '" style="width:' +
           (maiorNota > 0 ? Math.round((qtd / maiorNota) * 100) : 0) + '%"></div></div>' +
@@ -2728,30 +2788,38 @@ auto(true);
       '<div class="cartao">' +
         topoSecao("Por situação", "situacao") +
         (itSit.length
-          ? linhasSituacao.map(function(l){ return barra(l[0], l[1], maiorSituacao, l[2], itSit.length); }).join('')
+          ? linhasSituacao.map(function(l){
+              return barra(l[0], l[1], maiorSituacao, l[2], itSit.length,
+                {tipo:"situacao", valor:l[3], mes:mesDaSecao("situacao"), rotulo:l[0]});
+            }).join('')
           : '<div class="vazio">Nenhum registro neste período.</div>') +
       '</div>' +
       '<div class="cartao">' +
         topoSecao("Por grupo", "grupo") +
         (itGrupo.length
-          ? ranque([["Veículos", grupos.veiculos], ["CNH", grupos.cnh], ["Outros", grupos.outros]], grupos.total, 0)
+          ? ranque([["Veículos", grupos.veiculos], ["CNH", grupos.cnh], ["Outros", grupos.outros]], grupos.total, 0,
+              function(nome){
+                var chave = nome === "Veículos" ? "veiculos" : (nome === "CNH" ? "cnh" : "outros");
+                return {tipo:"grupo", valor:chave, mes:mesDaSecao("grupo"), rotulo:"Grupo " + nome};
+              })
           : '<div class="vazio">Nenhum registro neste período.</div>') +
       '</div>' +
     '</div>' +
     '<div class="cartao">' +
       topoSecao("Por assunto · ranking", "assunto") +
       (itAssunto.length
-        ? ranque(Object.keys(porAssunto).map(function(a){ return [a, porAssunto[a]]; }), itAssunto.length, 8)
+        ? ranque(Object.keys(porAssunto).map(function(a){ return [a, porAssunto[a]]; }), itAssunto.length, 8,
+            function(nome){ return {tipo:"assunto", valor:nome, mes:mesDaSecao("assunto"), rotulo:"Assunto " + nome}; })
         : '<div class="vazio">Nenhum registro neste período.</div>') +
     '</div>' +
     '<div class="cartao">' +
       topoSecao("Avaliações", "avaliacoes") +
       '<div class="painel-totais quatro avaliacoes" style="margin-bottom:22px">' +
-        '<div class="total-item total-gauge g-' + (mediaNum === null ? "coral" : faixaNota(mediaNum)) + '">' +
+        '<div class="total-item total-gauge rep-' + faixaReputacao(mediaNum) + '" title="' + esc(rotuloReputacao(faixaReputacao(mediaNum))) + '">' +
           '<span>Nota média</span>' + gaugeNota(mediaNum) + '</div>' +
         '<div class="total-item"><span>Avaliadas</span><b>' + notas.length + '</b></div>' +
-        '<div class="total-item"><span>Nota 9 e 10</span><b>' + promotoras + '</b></div>' +
-        '<div class="total-item"><span>Nota 0 a 6</span><b>' + detratoras + '</b></div>' +
+        '<div class="total-item"><span>Nota 9 e 10</span><b>' + promotoras + pctAvaliadas(promotoras, notas.length) + '</b></div>' +
+        '<div class="total-item"><span>Nota 0 a 6</span><b>' + detratoras + pctAvaliadas(detratoras, notas.length) + '</b></div>' +
       '</div>' +
       cartaoNotas +
     '</div>';
@@ -3290,11 +3358,20 @@ auto(true);
       '</tr>';
     }).join('');
 
-    return '<div class="cartao">' +
+    var r = state.recorte;
+    return '<div class="cartao" id="cartao-planilha">' +
       '<div class="cartao-topo">' +
         '<h2>Planilha' + (regs.length > LIMITE ? ' · exibindo os ' + LIMITE + ' mais recentes de ' + regs.length : '') + '</h2>' +
         '<button class="btn btn-neutro btn-mini" id="dash-baixar">Baixar planilha</button>' +
       '</div>' +
+      (r
+        ? '<div class="recorte-barra">' +
+            '<span class="recorte-selo">Filtro do gráfico: <b>' + esc(r.rotulo || r.valor) + '</b>' +
+              (r.mes && r.tipo !== "mes" ? ' · ' + esc(rotuloMes(r.mes)) : '') +
+              ' · ' + regs.length + ' registro(s)</span>' +
+            '<button class="btn btn-neutro btn-mini" id="recorte-limpar">Limpar filtro</button>' +
+          '</div>'
+        : '') +
       '<div class="rolagem"><table class="tabela-pesquisa"><thead><tr>' +
         '<th>DATA</th><th>ID</th><th>ASSUNTO</th><th>SITUAÇÃO</th><th>CPF</th><th>PLACA</th><th>NOME</th><th>ATRIBUÍDO A</th>' +
         '<th>DESCRIÇÃO</th><th>RESPOSTA</th><th>OBSERVAÇÃO</th><th>SAC</th><th>SUSTENTAÇÃO</th><th>NOTA</th><th>ATUALIZADO EM</th><th>LOCAL</th>' +
@@ -3310,6 +3387,30 @@ auto(true);
     return "coral";
   }
 
+  function faixaReputacao(n){
+    if(typeof n !== "number" || isNaN(n)) return "sem";
+    if(n < 5) return "ruim";
+    if(n < 6) return "regular";
+    if(n < 7) return "bom";
+    return "otimo";
+  }
+
+  function corReputacao(faixa){
+    if(faixa === "otimo") return "#2ee08a";
+    if(faixa === "bom") return "#f0c84a";
+    if(faixa === "regular") return "#f0883e";
+    if(faixa === "ruim") return "#e5484d";
+    return "var(--line-strong)";
+  }
+
+  function rotuloReputacao(faixa){
+    if(faixa === "otimo") return "Reputação boa · 7,0 ou mais";
+    if(faixa === "bom") return "Reputação regular · 6,0 a 6,9";
+    if(faixa === "regular") return "Reputação ruim · 5,0 a 5,9";
+    if(faixa === "ruim") return "Não recomendada · abaixo de 5,0";
+    return "Sem avaliações no período";
+  }
+
   function corFaixa(faixa){
     if(faixa === "esmeralda") return "#2ee08a";
     if(faixa === "ambar") return "#f0c84a";
@@ -3322,11 +3423,12 @@ auto(true);
     var volta = 2 * Math.PI * 52;
     var arco = volta * 0.75;
     var cheio = arco * pct;
-    var faixa = temNota ? faixaNota(valor) : "coral";
-    var cor = temNota ? corFaixa(faixa) : "var(--line-strong)";
+    var faixa = faixaReputacao(temNota ? valor : null);
+    var cor = corReputacao(faixa);
     var texto = temNota ? valor.toFixed(1).replace(".", ",") : "—";
 
-    return '<svg class="gauge" viewBox="0 0 140 140" role="img" aria-label="Nota média ' + esc(texto) + ' de 10">' +
+    return '<svg class="gauge" viewBox="0 0 140 140" role="img" aria-label="Nota média ' + esc(texto) + ' de 10 · ' + esc(rotuloReputacao(faixa)) + '">' +
+      '<title>' + esc(rotuloReputacao(faixa)) + '</title>' +
       '<circle class="gauge-trilho" cx="70" cy="70" r="52" fill="none" stroke-width="13" stroke-linecap="round"' +
         ' stroke-dasharray="' + arco.toFixed(1) + ' ' + volta.toFixed(1) + '" transform="rotate(135 70 70)"/>' +
       '<circle cx="70" cy="70" r="52" fill="none" stroke="' + cor + '" stroke-width="13" stroke-linecap="round"' +
@@ -3482,7 +3584,7 @@ auto(true);
     '</div>';
   }
 
-  function registrosSemData(){
+  function regsSemData(){
     var f = state.pesquisa;
     var semData = {
       incluirArquivo: f.incluirArquivo,
@@ -3497,7 +3599,11 @@ auto(true);
       if(vistos[id]) return false;
       vistos[id] = true;
       return passaNosFiltros(r.item, semData);
-    }).map(function(r){ return r.item; });
+    });
+  }
+
+  function registrosSemData(){
+    return regsSemData().map(function(r){ return r.item; });
   }
 
   function blocoDashboard(){
@@ -3512,7 +3618,8 @@ auto(true);
         '</div>' +
       '</div>' +
       (state.arquivoCarregando ? '<div class="aviso-carregando" style="margin:-8px 0 14px"><span class="giro"></span>Carregando arquivo…</div>' : '');
-    return graficosDash(itens, cabecalho, itensMes) + tabelaDash(regs);
+    var paraTabela = (state.recorte && state.recorte.mes) ? regsSemData() : regs;
+    return graficosDash(itens, cabecalho, itensMes) + tabelaDash(aplicarRecorte(paraTabela));
   }
 
   function valorCsv(v){
@@ -3522,7 +3629,7 @@ auto(true);
   }
 
   function baixarPlanilha(){
-    var r = registrosDash();
+    var r = aplicarRecorte((state.recorte && state.recorte.mes) ? regsSemData() : registrosDash());
     if(!r.length){ toast("Não há registros com esses filtros."); return; }
 
     var cab = ["DATA","ID","ASSUNTO","SITUAÇÃO","CPF","PLACA","NOME","ATRIBUÍDO A","DESCRIÇÃO","RESPOSTA","OBSERVAÇÃO","SAC","SUSTENTAÇÃO","NOTA","ATUALIZADO EM","LOCAL"];
@@ -6479,6 +6586,28 @@ auto(true);
     });
     liga("btn-atualizar", "click", atualizarDados);
     liga("grafico-meses-tudo", "click", function(){ state.mesesTudo = !state.mesesTudo; render(); });
+    liga("recorte-limpar", "click", function(){ state.recorte = null; render(); });
+
+    cada("[data-rec-tipo]", function(el){
+      function acionar(){
+        var rec = {
+          tipo: el.getAttribute("data-rec-tipo"),
+          valor: el.getAttribute("data-rec-valor"),
+          mes: el.getAttribute("data-rec-mes") || "",
+          rotulo: el.getAttribute("data-rec-rotulo") || ""
+        };
+        state.recorte = recorteIgual(state.recorte, rec) ? null : rec;
+        render();
+        if(state.recorte){
+          var alvo = document.getElementById("cartao-planilha");
+          if(alvo && alvo.scrollIntoView) alvo.scrollIntoView({behavior:"smooth", block:"start"});
+        }
+      }
+      el.addEventListener("click", acionar);
+      el.addEventListener("keydown", function(e){
+        if(e.key === "Enter" || e.key === " "){ e.preventDefault(); acionar(); }
+      });
+    });
     liga("rank-mais", "click", function(){ state.ranqueTudo = !state.ranqueTudo; render(); });
     liga("base-importar", "click", importarBase);
     liga("analise-abrir-coleta", "click", abrirColetaRevisoes);
