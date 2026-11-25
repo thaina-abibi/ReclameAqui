@@ -336,6 +336,7 @@
   .rank-linha.zero{opacity:.45;}
   .rank-linha.zero .barra-trilho{height:7px;}
   .rank-mais{margin-top:14px;}
+  .filtro-meus.on{background:var(--amber-soft); border-color:var(--gold); color:var(--amber-deep); font-weight:700;}
 
   [data-rec-tipo]{cursor:pointer; border-radius:8px; transition:background .12s, box-shadow .12s;}
   .barra-linha[data-rec-tipo]{padding:2px 6px; margin:0 -6px;}
@@ -1617,6 +1618,7 @@ auto(true);
     avisosLivre:{},
     analises:[],
     analiseBusca:"",
+    analiseSoMeus:false,
     analiseAba:"coletados",
     gruposNav:{},
     analisesMinimizadas:[],
@@ -4140,10 +4142,15 @@ auto(true);
     return "Coletados";
   }
 
+  function ehMinhaRevisao(a){
+    return !!a && !!a.revisor && String(a.revisor).toLowerCase() === meuUsuario();
+  }
+
   function analisesFiltradas(){
+    var base = state.analiseSoMeus ? state.analises.filter(ehMinhaRevisao) : state.analises;
     var busca = normalizarBusca(state.analiseBusca).split(/\s+/).filter(Boolean);
-    if(!busca.length) return state.analises;
-    return state.analises.filter(function(a){
+    if(!busca.length) return base;
+    return base.filter(function(a){
       var alvo = normalizarBusca([a.id, a.titulo, a.nome, a.cidade, a.cpf, a.telefones, a.situacao,
         textoDaAnalise(a), a.respostas, a.consideracaoFinal].join(" | "));
       return busca.every(function(t){ return alvo.indexOf(t) !== -1; });
@@ -4194,6 +4201,7 @@ auto(true);
   }
 
   function blocoAnalises(){
+    var meusTotal = state.analises.filter(ehMinhaRevisao).length;
     var lista = analisesFiltradas();
     var grupos = {coletados:[], nota:[], responder:[], concluida:[], arquivada:[]};
     lista.forEach(function(a){ grupos[faseDaAnalise(a)].push(a); });
@@ -4231,11 +4239,15 @@ auto(true);
       '<div class="abas-linha">' +
         '<div class="abas">' + fasesVisiveis().map(botaoAba).join('') + '</div>' +
         '<div class="dash-topo-acoes">' +
+          '<button class="btn btn-neutro btn-mini filtro-meus' + (state.analiseSoMeus ? " on" : "") + '" id="analise-meus"' +
+            ' title="Mostrar só o que está atribuído a você">' +
+            (state.analiseSoMeus ? "✓ " : "") + 'Atribuídas a mim (' + meusTotal + ')</button>' +
           '<input type="text" id="analise-busca" placeholder="Buscar no conteúdo" style="max-width:280px" value="' + esc(state.analiseBusca) + '">' +
           '<button class="btn btn-neutro btn-mini" id="analise-baixar">Baixar CSV</button>' +
         '</div>' +
       '</div>' +
-      (cartoes || '<div class="vazio">Nenhuma reclamação em ' + esc(rotuloFase(aba)) + '.</div>') +
+      (cartoes || '<div class="vazio">Nenhuma reclamação em ' + esc(rotuloFase(aba)) +
+        (state.analiseSoMeus ? ' atribuída a você.' : '.') + '</div>') +
       (daAba.length > 200 ? '<div class="voce" style="margin-top:12px">Exibindo 200 de ' + daAba.length + '.</div>' : '') +
     '</div>';
   }
@@ -6395,7 +6407,10 @@ auto(true);
                 (ehAdministrativo(u) ? "Passar para colaborativo" : "Tornar administrativo") + '</button>') +
           '<button class="btn btn-sage btn-mini" data-acao="resetar" data-alvo="' + esc(u.username) + '">Redefinir senha</button>' +
           '<button class="btn ' + (u.active === false ? "btn-sage" : "btn-risco") + ' btn-mini" data-acao="status" data-alvo="' + esc(u.username) + '">' +
-            (u.active === false ? "Ativar" : "Inativar") + '</button>';
+            (u.active === false ? "Ativar" : "Inativar") + '</button>' +
+          (u.uid === ADMIN_UID
+            ? ''
+            : '<button class="btn btn-risco btn-mini" data-acao="excluir" data-alvo="' + esc(u.username) + '" title="Apagar o cadastro deste acesso">Excluir</button>');
 
       return '<tr>' +
         '<td><strong>' + esc(nomeExibido(u)) + '</strong>' +
@@ -6612,6 +6627,7 @@ auto(true);
     liga("base-importar", "click", importarBase);
     liga("analise-abrir-coleta", "click", abrirColetaRevisoes);
     liga("analise-baixar", "click", baixarAnalises);
+    liga("analise-meus", "click", function(){ state.analiseSoMeus = !state.analiseSoMeus; render(); });
     cada("[data-analise-aba]", function(b){
       b.addEventListener("click", function(){ state.analiseAba = b.getAttribute("data-analise-aba"); render(); });
     });
@@ -6832,6 +6848,7 @@ auto(true);
         else if(acao === "perfil") mudarPerfil(alvo);
         else if(acao === "resetar") resetarSenha(alvo);
         else if(acao === "status") mudarStatus(alvo);
+        else if(acao === "excluir") excluirUsuario(alvo);
       });
     });
   }
@@ -7488,6 +7505,36 @@ auto(true);
     if(!ok){ user.active = antes; render(); return; }
     registrar(user.active ? "Acesso ativado" : "Acesso inativado", user.username);
     toast(user.active ? "Acesso ativado." : "Acesso inativado.");
+    render();
+  }
+
+  async function excluirUsuario(username){
+    if(!ehAdministrativo()) return toast("Só o perfil administrativo pode excluir acessos.");
+    if(ehVoce(username)){ toast("Você não pode excluir o próprio acesso."); return; }
+    var user = acharUsuario(username);
+    if(!user) return;
+    if(user.uid === ADMIN_UID){ toast("Este é o administrador principal do sistema."); return; }
+
+    var nome = nomeExibido(user);
+    if(!confirm("Excluir o acesso de " + nome + " (" + user.username + ")?\n\n" +
+      "O cadastro sai da lista e a pessoa deixa de entrar no sistema.\n" +
+      "Os casos já atendidos por ela continuam no histórico com o nome de usuário.\n\n" +
+      "Esta ação não pode ser desfeita.")) return;
+
+    var indice = state.users.indexOf(user);
+    if(indice < 0) return;
+    var copia = state.users.slice();
+    state.users.splice(indice, 1);
+
+    var ok = await salvarUsuarios();
+    if(!ok){ state.users = copia; render(); return; }
+
+    if(state.sessao && String(state.sessao.username || "").toLowerCase() === String(user.username).toLowerCase()){
+      try { await db.ref("sessaoAtiva").remove(); state.sessao = null; } catch(e){}
+    }
+
+    registrar("Acesso excluído", user.username);
+    toast("Acesso de " + nome + " excluído.");
     render();
   }
 
