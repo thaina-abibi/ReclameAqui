@@ -336,6 +336,32 @@
   .rank-linha.zero{opacity:.45;}
   .rank-linha.zero .barra-trilho{height:7px;}
   .rank-mais{margin-top:14px;}
+  .lig-busca{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+  .lig-busca input{flex:1 1 220px; max-width:320px; font-family:var(--font-mono); letter-spacing:.04em;}
+  .lig-busca .btn{flex:0 0 auto; width:auto; min-width:140px;}
+  .lig-cabeca{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:4px;}
+  .lig-id{background:none; border:none; padding:0; cursor:pointer; font:600 28px var(--font-mono); color:var(--amber-deep);}
+  .lig-id:hover{text-decoration:underline; text-underline-offset:5px;}
+  .lig-meta{font-size:13px; color:var(--ink-soft); margin-bottom:18px;}
+  .lig-notas .lig-nota{min-width:46px; text-align:center; font-family:var(--font-mono);}
+  .lig-lista{display:flex; flex-direction:column; gap:8px;}
+  .lig-linha{
+    display:grid; grid-template-columns:auto auto minmax(0,1fr) auto auto; gap:12px; align-items:center;
+    width:100%; text-align:left; padding:12px 14px; border:1px solid var(--line); border-radius:10px;
+    background:var(--paper); color:var(--ink); cursor:pointer;
+  }
+  .lig-linha:hover{border-color:var(--amber);}
+  .lig-linha-id{font:600 15px var(--font-mono); color:var(--amber-deep);}
+  .lig-linha-nota{
+    min-width:30px; text-align:center; font:700 13px var(--font-mono); padding:3px 8px; border-radius:7px;
+    background:var(--surface); border:1px solid var(--line-strong);
+  }
+  .lig-linha-texto{font-size:13.5px; color:var(--ink-soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .lig-linha-meta{font-size:11.5px; color:var(--ink-soft); white-space:nowrap;}
+  @media (max-width:720px){
+    .lig-linha{grid-template-columns:auto auto minmax(0,1fr); }
+    .lig-linha-meta{grid-column:1 / -1;}
+  }
   .filtro-meus.on{background:var(--amber-soft); border-color:var(--gold); color:var(--amber-deep); font-weight:700;}
 
   [data-rec-tipo]{cursor:pointer; border-radius:8px; transition:background .12s, box-shadow .12s;}
@@ -982,21 +1008,47 @@
       ".write": "auth != null && (auth.uid === 'SEFaMdmhNNNtXdSuUvOhjFNiXDJ3' || root.child('acessos').child(auth.uid).child('admin').val() === true)",
       "$id": {
         ".validate": "newData.hasChildren(['id']) && $id.matches(/^[0-9]{6,15}$/)",
-        "reclamacao": { ".validate": "newData.isString() && newData.val().length <= 12000" },
-        "respostas": { ".validate": "newData.isString() && newData.val().length <= 20000" },
-        "replicas": { ".validate": "newData.isString() && newData.val().length <= 12000" },
-        "avaliacao": { ".validate": "newData.isString() && newData.val().length <= 4000" },
-        "consideracaoFinal": { ".validate": "newData.isString() && newData.val().length <= 8000" },
-        "telefones": { ".validate": "newData.isString() && newData.val().length <= 120" },
-        "fase": { ".validate": "newData.isString() && newData.val().length <= 12" },
-        "revisor": { ".validate": "newData.isString() && newData.val().length <= 40" },
-        "revisao": {
-          "erros": { ".validate": "newData.isString() && newData.val().length <= 6000" },
-          "sugestao": { ".validate": "newData.isString() && newData.val().length <= 6000" },
-          "por": { ".validate": "newData.isString() && newData.val().length <= 120" },
-          "em": { ".validate": "newData.isString() && newData.val().length <= 40" }
+        "reclamacao": {
+          ".validate": "newData.isString() && newData.val().length <= 12000"
         },
-        "nota": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10" }
+        "respostas": {
+          ".validate": "newData.isString() && newData.val().length <= 20000"
+        },
+        "replicas": {
+          ".validate": "newData.isString() && newData.val().length <= 12000"
+        },
+        "avaliacao": {
+          ".validate": "newData.isString() && newData.val().length <= 4000"
+        },
+        "consideracaoFinal": {
+          ".validate": "newData.isString() && newData.val().length <= 8000"
+        },
+        "telefones": {
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "fase": {
+          ".validate": "newData.isString() && newData.val().length <= 12"
+        },
+        "revisor": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "revisao": {
+          "erros": {
+            ".validate": "newData.isString() && newData.val().length <= 6000"
+          },
+          "sugestao": {
+            ".validate": "newData.isString() && newData.val().length <= 6000"
+          },
+          "por": {
+            ".validate": "newData.isString() && newData.val().length <= 120"
+          },
+          "em": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          }
+        },
+        "nota": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10"
+        }
       }
     },
     "arquivo": {
@@ -1020,13 +1072,27 @@
       ".write": "auth != null && (auth.uid === 'SEFaMdmhNNNtXdSuUvOhjFNiXDJ3' || root.child('acessos').child(auth.uid).child('admin').val() === true)",
       "$id": {
         ".validate": "newData.hasChildren(['titulo','texto'])",
-        "numero": { ".validate": "newData.isNumber() && newData.val() >= 1" },
-        "titulo": { ".validate": "newData.isString() && newData.val().length <= 140" },
-        "assunto": { ".validate": "newData.isString() && newData.val().length <= 40" },
-        "texto": { ".validate": "newData.isString() && newData.val().length <= 8000" },
-        "por": { ".validate": "newData.isString() && newData.val().length <= 80" },
-        "em": { ".validate": "newData.isString() && newData.val().length <= 40" },
-        "$outro": { ".validate": false }
+        "numero": {
+          ".validate": "newData.isNumber() && newData.val() >= 1"
+        },
+        "titulo": {
+          ".validate": "newData.isString() && newData.val().length <= 140"
+        },
+        "assunto": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "texto": {
+          ".validate": "newData.isString() && newData.val().length <= 8000"
+        },
+        "por": {
+          ".validate": "newData.isString() && newData.val().length <= 80"
+        },
+        "em": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "$outro": {
+          ".validate": false
+        }
       }
     },
     "listas": {
@@ -1091,10 +1157,47 @@
           ".validate": false
         }
       }
+    },
+    "ligacoes": {
+      ".read": "auth != null && ((auth.uid === 'SEFaMdmhNNNtXdSuUvOhjFNiXDJ3' || root.child('acessos').child(auth.uid).child('admin').val() === true) || root.child('acessos').child(auth.uid).child('active').val() === true)",
+      ".write": "auth != null && ((auth.uid === 'SEFaMdmhNNNtXdSuUvOhjFNiXDJ3' || root.child('acessos').child(auth.uid).child('admin').val() === true) || root.child('acessos').child(auth.uid).child('active').val() === true)",
+      "$id": {
+        ".validate": "newData.hasChildren(['id','nota','acompanhamento','resumo'])",
+        "id": {
+          ".validate": "newData.isString() && newData.val().length <= 15"
+        },
+        "nota": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10"
+        },
+        "acompanhamento": {
+          ".validate": "newData.isString() && (newData.val() === 'sim' || newData.val() === 'nao')"
+        },
+        "resumo": {
+          ".validate": "newData.isString() && newData.val().length <= 1200"
+        },
+        "pontos": {
+          ".validate": "newData.isString() && newData.val().length <= 6000"
+        },
+        "por": {
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "porUsuario": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "em": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "atualizadoEm": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "$outro": {
+          ".validate": false
+        }
+      }
     }
   }
 }
-</script>
+  </script>
 <script type="text/plain" id="codigo-coletor">
 
 (function(){
@@ -1619,6 +1722,12 @@ auto(true);
     analises:[],
     analiseBusca:"",
     analiseSoMeus:false,
+    ligacoes:[],
+    ligacaoBusca:"",
+    ligacaoId:"",
+    ligacaoAviso:"",
+    ligacaoForm:null,
+    ligacaoSoAcomp:false,
     analiseAba:"coletados",
     gruposNav:{},
     analisesMinimizadas:[],
@@ -1646,6 +1755,7 @@ auto(true);
   var IC_MAO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V4.6a1.6 1.6 0 0 1 3.2 0V11"/><path d="M12.2 10.6V3.4a1.6 1.6 0 0 1 3.2 0v7.2"/><path d="M15.4 11.4V6.2a1.6 1.6 0 0 1 3.2 0V15a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-3.9-1.9L4 14.4a1.6 1.6 0 0 1 2.4-2.1L9 14.6V11"/></svg>';
   var IC_AVISO_LIVRE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.4 21.6 20.2H2.4z"/><text x="12" y="17.6" text-anchor="middle" font-size="9.5" font-weight="700" font-family="system-ui,sans-serif" fill="currentColor" stroke="none">?</text></svg>';
   var IC_ANALISE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h9l5 5v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M13.5 3v5.5H19"/><line x1="8" y1="13" x2="15" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>';
+  var IC_LIGACAO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 3.5h3l1.5 3.8-2 1.4a11.5 11.5 0 0 0 5.6 5.6l1.4-2 3.8 1.5v3a1.8 1.8 0 0 1-2 1.8A15.5 15.5 0 0 1 4.4 5.5a1.8 1.8 0 0 1 1.8-2Z"/></svg>';
   var IC_COPIA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5A1.5 1.5 0 0 0 13.5 4H5.5A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15"/></svg>';
   var IC_SETA_NAV = '<svg class="nav-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>';
   var IC_SOL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><line x1="12" y1="1.8" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22.2"/><line x1="1.8" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22.2" y2="12"/><line x1="4.8" y1="4.8" x2="6.4" y2="6.4"/><line x1="17.6" y1="17.6" x2="19.2" y2="19.2"/><line x1="4.8" y1="19.2" x2="6.4" y2="17.6"/><line x1="17.6" y1="6.4" x2="19.2" y2="4.8"/></svg>';
@@ -1852,7 +1962,7 @@ auto(true);
       (state.currentUser.username||"").toLowerCase() === (username||"").toLowerCase());
   }
 
-  var refUsuarios = null, refLogs = null, refSessao = null, refUso = null, refListas = null, refIndice = null, refRespostas = null, refAlertas = null, refPedidos = null, refAvisos = null, refAnalises = null;
+  var refUsuarios = null, refLogs = null, refSessao = null, refUso = null, refListas = null, refIndice = null, refRespostas = null, refAlertas = null, refPedidos = null, refAvisos = null, refAnalises = null, refLigacoes = null;
 
   function ligarBase(){
     if(refUsuarios) return;
@@ -1891,6 +2001,16 @@ auto(true);
         return a;
       }).sort(function(a,b){ return chaveData(b.data).localeCompare(chaveData(a.data)); });
       if(state.screen === "painel" && state.painelAba === "analises" && !digitandoNoFormulario()) render();
+    }, function(){});
+    refLigacoes = db.ref("ligacoes");
+    refLigacoes.on("value", function(snap){
+      var v = snap.val() || {};
+      state.ligacoes = Object.keys(v).map(function(k){
+        var l = v[k] || {};
+        l.id = l.id || k;
+        return l;
+      }).sort(function(a, b){ return paraISO(b.atualizadoEm || b.em).localeCompare(paraISO(a.atualizadoEm || a.em)); });
+      if(state.screen === "painel" && state.painelAba === "ligacao" && !digitandoNoFormulario()) render();
     }, function(){});
     refListas = db.ref("listas");
     refListas.on("value", function(snap){
@@ -1954,6 +2074,7 @@ auto(true);
   function desligarBase(){
     if(coletaRef){coletaRef.off();coletaRef=null;} state.coleta=[];
     if(refAnalises){refAnalises.off(); refAnalises=null;} state.analises=[];
+    if(refLigacoes){refLigacoes.off(); refLigacoes=null;} state.ligacoes=[];
     if(refListas){refListas.off(); refListas=null;}
     if(refRespostas){refRespostas.off(); refRespostas=null;} state.respostas=[]; state.respostaEdit=null;
     if(refAlertas){refAlertas.off(); refAlertas=null;} state.alertas=[];
@@ -2050,7 +2171,7 @@ auto(true);
 
   function digitandoNoFormulario(){
     if(state.painelAba === "listas" && document.getElementById("area-listas")) return true;
-    var ids = ["analise-dados","analise-busca","resposta-titulo","resposta-texto","base-dados","editar-nome","editar-cpf","coleta-dados","novo-nome","novo-usuario","novo-cpf","login-usuario","conta-senha1","senha-nova"];
+    var ids = ["lig-busca","lig-resumo","lig-pontos","analise-dados","analise-busca","resposta-titulo","resposta-texto","base-dados","editar-nome","editar-cpf","coleta-dados","novo-nome","novo-usuario","novo-cpf","login-usuario","conta-senha1","senha-nova"];
     for(var i=0;i<ids.length;i++){
       var campo = document.getElementById(ids[i]);
       if(campo && campo.value) return true;
@@ -2357,6 +2478,7 @@ auto(true);
     }
 
     var nav = itemNav("inicio", "Início", IC_INICIO, state.painelAba === "inicio");
+    nav += itemNav("ligacao", "Ligação", IC_LIGACAO, state.painelAba === "ligacao");
 
     nav += grupoNav("dados", "Dados", IC_GRAFICO, [
       {id:"dash", rotulo:"Painel", icone:IC_GRAFICO, ativo:(state.painelAba === "dash" || state.painelAba === "pesquisa")},
@@ -2406,6 +2528,7 @@ auto(true);
     else if(state.painelAba === "analises" && admin) conteudo = blocoAnalises();
     else if(state.painelAba === "importar" && admin) conteudo = blocoImportar();
     else if(state.painelAba === "listas" && admin) conteudo = blocoListas();
+    else if(state.painelAba === "ligacao") conteudo = blocoLigacao();
     else conteudo = blocoInicio();
 
     return shell(nav, cabecalho, conteudo);
@@ -4198,6 +4321,211 @@ auto(true);
       secao("Réplicas", a.replicas) +
       secao("Comentário final do consumidor", a.avaliacao) +
       secao("Nossa consideração final", a.consideracaoFinal);
+  }
+
+  function acharLigacao(id){
+    var alvo = String(id);
+    for(var i = 0; i < state.ligacoes.length; i++){
+      if(String(state.ligacoes[i].id) === alvo) return state.ligacoes[i];
+    }
+    return null;
+  }
+
+  function formLigacaoVazio(){
+    return {nota:null, acompanhamento:"", resumo:"", pontos:""};
+  }
+
+  function blocoLigacao(){
+    var f = state.ligacaoForm;
+    var id = state.ligacaoId;
+    var caso = id ? casoDaBase(id) : null;
+    var salva = id ? acharLigacao(id) : null;
+
+    var busca = '<div class="cartao">' +
+      '<div class="cartao-topo"><h2>Ligação</h2></div>' +
+      '<p class="rev-dica">Busque o protocolo pelo ID e registre como foi a ligação.</p>' +
+      '<div class="lig-busca">' +
+        '<input type="text" id="lig-busca" inputmode="numeric" maxlength="15" placeholder="ID do protocolo" value="' + esc(state.ligacaoBusca) + '">' +
+        '<button class="btn btn-principal" id="lig-buscar">BUSCAR</button>' +
+      '</div>' +
+      (state.ligacaoAviso ? '<div class="aviso aviso-atencao" style="margin-top:12px">' + esc(state.ligacaoAviso) + '</div>' : '') +
+    '</div>';
+
+    var ficha = "";
+    if(id && f){
+      var meta = caso
+        ? [caso.data, caso.assunto, rotuloEstado(caso),
+           caso.descricao ? rotuloDescricao(caso.descricao) : "",
+           (typeof caso.nota === "number" ? "nota no RA: " + caso.nota : ""),
+           nomeDoResponsavel(caso.responsavel) ? "atendido por " + nomeDoResponsavel(caso.responsavel) : ""]
+          .filter(Boolean).join(" · ")
+        : "Protocolo fora da base ativa e do arquivo.";
+
+      var notas = "";
+      for(var n = 0; n <= 10; n++){
+        notas += '<button type="button" class="desc-opcao lig-nota' + (f.nota === n ? " on" : "") + '" data-lig-nota="' + n + '">' + n + '</button>';
+      }
+
+      ficha = '<div class="cartao">' +
+        '<div class="lig-cabeca">' +
+          '<button type="button" class="lig-id" id="lig-copiar-id" title="Clique para copiar o ID">' + esc(id) + '</button>' +
+          (salva ? '<span class="selo selo-leitura">Já registrada' + (salva.por ? " por " + esc(salva.por) : "") + '</span>' : '') +
+        '</div>' +
+        '<div class="lig-meta">' + esc(meta) + '</div>' +
+
+        '<div class="campo">' +
+          '<label>Nota de 0 a 10</label>' +
+          '<div class="desc-opcoes lig-notas">' + notas + '</div>' +
+        '</div>' +
+
+        '<div class="campo">' +
+          '<label>Vai precisar de acompanhamento?</label>' +
+          '<div class="desc-opcoes">' +
+            '<button type="button" class="desc-opcao' + (f.acompanhamento === "sim" ? " on" : "") + '" data-lig-acomp="sim">Sim</button>' +
+            '<button type="button" class="desc-opcao' + (f.acompanhamento === "nao" ? " on" : "") + '" data-lig-acomp="nao">Não</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="campo">' +
+          '<label for="lig-resumo">Descrição resumida do caso</label>' +
+          '<textarea id="lig-resumo" maxlength="1200" style="min-height:90px" placeholder="Em poucas linhas, do que se trata o caso">' + esc(f.resumo) + '</textarea>' +
+        '</div>' +
+
+        '<div class="campo">' +
+          '<label for="lig-pontos">Pontos importantes durante a ligação</label>' +
+          '<textarea id="lig-pontos" maxlength="6000" style="min-height:130px" placeholder="O que o cidadão relatou, o que foi combinado, prazos, pendências">' + esc(f.pontos) + '</textarea>' +
+        '</div>' +
+
+        '<div id="lig-feedback"></div>' +
+        '<div class="rev-acoes">' +
+          '<button class="btn btn-neutro" id="lig-limpar">CANCELAR</button>' +
+          '<button class="btn btn-principal" id="lig-salvar">' + (salva ? "ATUALIZAR REGISTRO" : "SALVAR LIGAÇÃO") + '</button>' +
+        '</div>' +
+      '</div>';
+    }
+
+    var lista = state.ligacoes.filter(function(l){
+      return !state.ligacaoSoAcomp || l.acompanhamento === "sim";
+    });
+    var comAcomp = state.ligacoes.filter(function(l){ return l.acompanhamento === "sim"; }).length;
+
+    var linhas = lista.slice(0, 80).map(function(l){
+      return '<button type="button" class="lig-linha" data-lig-abrir="' + esc(l.id) + '">' +
+        '<span class="lig-linha-id">' + esc(l.id) + '</span>' +
+        '<span class="lig-linha-nota ' + faixaNota(Number(l.nota)) + '">' + (l.nota === "" || l.nota === null || l.nota === undefined ? "—" : Number(l.nota)) + '</span>' +
+        '<span class="lig-linha-texto">' + esc(String(l.resumo || "").replace(/\s+/g, " ").slice(0, 110) || "Sem descrição") + '</span>' +
+        (l.acompanhamento === "sim" ? '<span class="selo selo-aviso">Acompanhar</span>' : '') +
+        '<span class="lig-linha-meta">' + esc((l.por || "") + (l.atualizadoEm || l.em ? " · " + dataHora(l.atualizadoEm || l.em) : "")) + '</span>' +
+      '</button>';
+    }).join('');
+
+    var registradas = '<div class="cartao">' +
+      '<div class="abas-linha">' +
+        '<h2>Ligações registradas (' + state.ligacoes.length + ')</h2>' +
+        '<div class="dash-topo-acoes">' +
+          '<button class="btn btn-neutro btn-mini filtro-meus' + (state.ligacaoSoAcomp ? " on" : "") + '" id="lig-filtro-acomp">' +
+            (state.ligacaoSoAcomp ? "✓ " : "") + 'Com acompanhamento (' + comAcomp + ')</button>' +
+        '</div>' +
+      '</div>' +
+      (linhas ? '<div class="lig-lista">' + linhas + '</div>'
+              : '<div class="vazio">' + (state.ligacaoSoAcomp ? "Nenhuma ligação marcada para acompanhamento." : "Nenhuma ligação registrada ainda.") + '</div>') +
+    '</div>';
+
+    return busca + ficha + registradas;
+  }
+
+  function guardarRascunhoLigacao(){
+    if(!state.ligacaoForm) return;
+    var r = document.getElementById("lig-resumo");
+    var pt = document.getElementById("lig-pontos");
+    if(r) state.ligacaoForm.resumo = r.value;
+    if(pt) state.ligacaoForm.pontos = pt.value;
+  }
+
+  async function buscarLigacao(idPedido){
+    var campo = document.getElementById("lig-busca");
+    var bruto = idPedido || (campo ? campo.value : state.ligacaoBusca);
+    var id = digitos(String(bruto || ""));
+    state.ligacaoBusca = id;
+
+    if(!/^\d{6,15}$/.test(id)){
+      state.ligacaoId = "";
+      state.ligacaoForm = null;
+      state.ligacaoAviso = "Digite o ID do protocolo (somente números).";
+      render();
+      return;
+    }
+
+    var caso = casoDaBase(id);
+    if(!caso && !state.arquivoCache){
+      try { await carregarArquivo(); } catch(e){}
+      caso = casoDaBase(id);
+    }
+
+    var salva = acharLigacao(id);
+    state.ligacaoId = id;
+    state.ligacaoForm = salva
+      ? {nota:(typeof salva.nota === "number" ? salva.nota : null),
+         acompanhamento:salva.acompanhamento || "",
+         resumo:salva.resumo || "",
+         pontos:salva.pontos || ""}
+      : formLigacaoVazio();
+    state.ligacaoAviso = caso
+      ? ""
+      : "Este ID não está na base ativa nem no arquivo. Você pode registrar a ligação mesmo assim.";
+    render();
+    var alvo = document.getElementById("lig-resumo");
+    if(alvo && !salva) alvo.focus();
+  }
+
+  async function salvarLigacao(){
+    var id = state.ligacaoId;
+    var f = state.ligacaoForm;
+    if(!id || !f) return;
+
+    var resumo = document.getElementById("lig-resumo");
+    var pontos = document.getElementById("lig-pontos");
+    f.resumo = resumo ? resumo.value.trim() : f.resumo;
+    f.pontos = pontos ? pontos.value.trim() : f.pontos;
+
+    var fb = document.getElementById("lig-feedback");
+    function erro(msg){
+      if(fb) fb.innerHTML = '<div class="aviso aviso-erro">' + esc(msg) + '</div>';
+    }
+    if(f.nota === null) return erro("Escolha a nota de 0 a 10.");
+    if(f.acompanhamento !== "sim" && f.acompanhamento !== "nao") return erro("Informe se vai precisar de acompanhamento.");
+    if(!f.resumo) return erro("Escreva a descrição resumida do caso.");
+
+    var salva = acharLigacao(id);
+    var agora = new Date().toISOString();
+    var dados = {
+      id: id,
+      nota: Number(f.nota),
+      acompanhamento: f.acompanhamento,
+      resumo: f.resumo.slice(0, 1200),
+      pontos: f.pontos.slice(0, 6000),
+      por: (salva && salva.por) ? salva.por : nomeExibido(state.currentUser),
+      porUsuario: (salva && salva.porUsuario) ? salva.porUsuario : meuUsuario(),
+      em: (salva && salva.em) ? salva.em : agora,
+      atualizadoEm: agora
+    };
+
+    ocupar("lig-salvar", "Salvando…");
+    try {
+      await db.ref("ligacoes/" + id).set(dados);
+      liberar("lig-salvar");
+      registrar((salva ? "Ligação atualizada" : "Ligação registrada") + " (nota " + dados.nota +
+        ", acompanhamento: " + (dados.acompanhamento === "sim" ? "sim" : "não") + ")", id);
+      toast(salva ? "Ligação atualizada." : "Ligação registrada.");
+      state.ligacaoId = "";
+      state.ligacaoForm = null;
+      state.ligacaoBusca = "";
+      state.ligacaoAviso = "";
+      render();
+    } catch(err){
+      liberar("lig-salvar");
+      erro(msgBanco(err));
+    }
   }
 
   function blocoAnalises(){
@@ -6628,6 +6956,37 @@ auto(true);
     liga("analise-abrir-coleta", "click", abrirColetaRevisoes);
     liga("analise-baixar", "click", baixarAnalises);
     liga("analise-meus", "click", function(){ state.analiseSoMeus = !state.analiseSoMeus; render(); });
+
+    liga("lig-buscar", "click", function(){ buscarLigacao(); });
+    liga("lig-busca", "keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); buscarLigacao(); } });
+    liga("lig-salvar", "click", salvarLigacao);
+    liga("lig-copiar-id", "click", function(){ copiar(state.ligacaoId, "ID " + state.ligacaoId + " copiado."); });
+    liga("lig-filtro-acomp", "click", function(){ state.ligacaoSoAcomp = !state.ligacaoSoAcomp; render(); });
+    liga("lig-limpar", "click", function(){
+      state.ligacaoId = ""; state.ligacaoForm = null; state.ligacaoBusca = ""; state.ligacaoAviso = "";
+      render();
+    });
+    cada("[data-lig-nota]", function(b){
+      b.addEventListener("click", function(){
+        if(!state.ligacaoForm) return;
+        guardarRascunhoLigacao();
+        state.ligacaoForm.nota = Number(b.getAttribute("data-lig-nota"));
+        render();
+      });
+    });
+    cada("[data-lig-acomp]", function(b){
+      b.addEventListener("click", function(){
+        if(!state.ligacaoForm) return;
+        guardarRascunhoLigacao();
+        state.ligacaoForm.acompanhamento = b.getAttribute("data-lig-acomp");
+        render();
+      });
+    });
+    cada("[data-lig-abrir]", function(b){
+      b.addEventListener("click", function(){
+        buscarLigacao(b.getAttribute("data-lig-abrir"));
+      });
+    });
     cada("[data-analise-aba]", function(b){
       b.addEventListener("click", function(){ state.analiseAba = b.getAttribute("data-analise-aba"); render(); });
     });
