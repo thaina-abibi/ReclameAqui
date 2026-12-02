@@ -336,6 +336,18 @@
   .rank-linha.zero{opacity:.45;}
   .rank-linha.zero .barra-trilho{height:7px;}
   .rank-mais{margin-top:14px;}
+  .selo-telefone{margin-left:6px; font-size:12px; line-height:1; cursor:help;}
+  .lig-passo{display:flex; align-items:center; gap:9px; margin-bottom:6px;}
+  .lig-passo-num{
+    width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+    background:var(--amber); color:#1a1c05; font:700 13px var(--font-mono); flex:0 0 auto;
+  }
+  .lig-passo h2{margin:0;}
+  .lig-passo.feito .lig-passo-num{background:var(--sage); color:#06210f;}
+  .lig-passo.espera .lig-passo-num{background:var(--surface); color:var(--ink-soft); border:1px dashed var(--line-strong);}
+  .lig-nota-ra{display:inline-flex; align-items:baseline; gap:7px; padding:4px 11px; border-radius:100px;
+    background:var(--surface); border:1px solid var(--line-strong); font-size:12.5px; color:var(--ink-soft);}
+  .lig-nota-ra b{font-family:var(--font-mono); font-size:15px; color:var(--ink);}
   .lig-busca{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
   .lig-busca input{flex:1 1 220px; max-width:320px; font-family:var(--font-mono); letter-spacing:.04em;}
   .lig-busca .btn{flex:0 0 auto; width:auto; min-width:140px;}
@@ -1728,6 +1740,8 @@ auto(true);
     ligacaoAviso:"",
     ligacaoForm:null,
     ligacaoSoAcomp:false,
+    ligacaoAba:"cadastrada",
+    ligacaoNovoResumo:"",
     analiseAba:"coletados",
     gruposNav:{},
     analisesMinimizadas:[],
@@ -2171,7 +2185,7 @@ auto(true);
 
   function digitandoNoFormulario(){
     if(state.painelAba === "listas" && document.getElementById("area-listas")) return true;
-    var ids = ["lig-busca","lig-resumo","lig-pontos","analise-dados","analise-busca","resposta-titulo","resposta-texto","base-dados","editar-nome","editar-cpf","coleta-dados","novo-nome","novo-usuario","novo-cpf","login-usuario","conta-senha1","senha-nova"];
+    var ids = ["lig-busca","lig-novo-resumo","lig-resumo","lig-pontos","analise-dados","analise-busca","resposta-titulo","resposta-texto","base-dados","editar-nome","editar-cpf","coleta-dados","novo-nome","novo-usuario","novo-cpf","login-usuario","conta-senha1","senha-nova"];
     for(var i=0;i<ids.length;i++){
       var campo = document.getElementById(ids[i]);
       if(campo && campo.value) return true;
@@ -4335,31 +4349,67 @@ auto(true);
     return {nota:null, acompanhamento:"", resumo:"", pontos:""};
   }
 
+  var FASES_LIG = [
+    {chave:"cadastrada", rotulo:"1. Cadastrados", cor:"aba-amarela"},
+    {chave:"ligada", rotulo:"2. Ligação feita", cor:"aba-azul"},
+    {chave:"nota", rotulo:"3. Nota coletada", cor:"aba-verde"}
+  ];
+
+  function notaDoRA(id){
+    var caso = casoDaBase(id);
+    return (caso && typeof caso.nota === "number") ? caso.nota : null;
+  }
+
+  function ligacaoFeita(l){
+    return !!l && typeof l.nota === "number" && (l.acompanhamento === "sim" || l.acompanhamento === "nao");
+  }
+
+  function faseLigacao(l){
+    if(!ligacaoFeita(l)) return "cadastrada";
+    return notaDoRA(l.id) === null ? "ligada" : "nota";
+  }
+
+  function rotuloFaseLig(chave){
+    for(var i = 0; i < FASES_LIG.length; i++){ if(FASES_LIG[i].chave === chave) return FASES_LIG[i].rotulo; }
+    return chave;
+  }
+
+  function formLigacaoVazio(){
+    return {nota:null, acompanhamento:"", resumo:"", pontos:""};
+  }
+
   function blocoLigacao(){
     var f = state.ligacaoForm;
     var id = state.ligacaoId;
     var caso = id ? casoDaBase(id) : null;
     var salva = id ? acharLigacao(id) : null;
+    var fase = salva ? faseLigacao(salva) : "cadastrada";
 
-    var busca = '<div class="cartao">' +
-      '<div class="cartao-topo"><h2>Ligação</h2></div>' +
-      '<p class="rev-dica">Busque o protocolo pelo ID e registre como foi a ligação.</p>' +
+    // ---- passo 1: adicionar protocolo só com a descrição ----
+    var passo1 = '<div class="cartao">' +
+      '<div class="lig-passo"><span class="lig-passo-num">1</span><h2>Adicionar protocolo</h2></div>' +
+      '<p class="rev-dica">Antes da ligação: informe o ID e uma descrição resumida do caso.</p>' +
       '<div class="lig-busca">' +
         '<input type="text" id="lig-busca" inputmode="numeric" maxlength="15" placeholder="ID do protocolo" value="' + esc(state.ligacaoBusca) + '">' +
-        '<button class="btn btn-principal" id="lig-buscar">BUSCAR</button>' +
+        '<button class="btn btn-principal" id="lig-buscar">ADICIONAR / ABRIR</button>' +
       '</div>' +
-      (state.ligacaoAviso ? '<div class="aviso aviso-atencao" style="margin-top:12px">' + esc(state.ligacaoAviso) + '</div>' : '') +
+      '<div class="campo" style="margin-top:12px">' +
+        '<label for="lig-novo-resumo">Descrição resumida do caso</label>' +
+        '<textarea id="lig-novo-resumo" maxlength="1200" style="min-height:76px" placeholder="Em poucas linhas, do que se trata o caso">' + esc(state.ligacaoNovoResumo || "") + '</textarea>' +
+      '</div>' +
+      (state.ligacaoAviso ? '<div class="aviso aviso-atencao">' + esc(state.ligacaoAviso) + '</div>' : '') +
     '</div>';
 
+    // ---- ficha aberta: passos 2 e 3 ----
     var ficha = "";
     if(id && f){
       var meta = caso
         ? [caso.data, caso.assunto, rotuloEstado(caso),
            caso.descricao ? rotuloDescricao(caso.descricao) : "",
-           (typeof caso.nota === "number" ? "nota no RA: " + caso.nota : ""),
            nomeDoResponsavel(caso.responsavel) ? "atendido por " + nomeDoResponsavel(caso.responsavel) : ""]
           .filter(Boolean).join(" · ")
         : "Protocolo fora da base ativa e do arquivo.";
+      var notaRA = notaDoRA(id);
 
       var notas = "";
       for(var n = 0; n <= 10; n++){
@@ -4369,9 +4419,20 @@ auto(true);
       ficha = '<div class="cartao">' +
         '<div class="lig-cabeca">' +
           '<button type="button" class="lig-id" id="lig-copiar-id" title="Clique para copiar o ID">' + esc(id) + '</button>' +
-          (salva ? '<span class="selo selo-leitura">Já registrada' + (salva.por ? " por " + esc(salva.por) : "") + '</span>' : '') +
+          '<span class="selo selo-leitura">' + esc(rotuloFaseLig(fase)) + '</span>' +
+          (salva && salva.por ? '<span class="selo selo-leitura">por ' + esc(salva.por) + '</span>' : '') +
         '</div>' +
         '<div class="lig-meta">' + esc(meta) + '</div>' +
+
+        '<div class="campo">' +
+          '<label for="lig-resumo">Descrição resumida do caso</label>' +
+          '<textarea id="lig-resumo" maxlength="1200" style="min-height:80px" placeholder="Em poucas linhas, do que se trata o caso">' + esc(f.resumo) + '</textarea>' +
+        '</div>' +
+
+        '<div class="lig-passo' + (ligacaoFeita(salva) ? " feito" : "") + '" style="margin-top:22px">' +
+          '<span class="lig-passo-num">2</span><h2>Depois da ligação</h2>' +
+        '</div>' +
+        '<p class="rev-dica">Nota do atendimento, necessidade de acompanhamento e os pontos tratados.</p>' +
 
         '<div class="campo">' +
           '<label>Nota de 0 a 10</label>' +
@@ -4387,51 +4448,71 @@ auto(true);
         '</div>' +
 
         '<div class="campo">' +
-          '<label for="lig-resumo">Descrição resumida do caso</label>' +
-          '<textarea id="lig-resumo" maxlength="1200" style="min-height:90px" placeholder="Em poucas linhas, do que se trata o caso">' + esc(f.resumo) + '</textarea>' +
-        '</div>' +
-
-        '<div class="campo">' +
           '<label for="lig-pontos">Pontos importantes durante a ligação</label>' +
           '<textarea id="lig-pontos" maxlength="6000" style="min-height:130px" placeholder="O que o cidadão relatou, o que foi combinado, prazos, pendências">' + esc(f.pontos) + '</textarea>' +
         '</div>' +
 
+        '<div class="lig-passo ' + (notaRA === null ? "espera" : "feito") + '" style="margin-top:22px">' +
+          '<span class="lig-passo-num">3</span><h2>Nota do Reclame Aqui</h2>' +
+        '</div>' +
+        '<p class="rev-dica">' +
+          (notaRA === null
+            ? 'Ainda não coletada para este protocolo. Assim que a nota entrar na base, ela aparece aqui e o caso vai para a aba 3.'
+            : 'Nota coletada na base: <span class="lig-nota-ra"><b>' + notaRA + '</b> de 10</span>' +
+              (typeof f.nota === "number" ? ' · nota que você deu na ligação: <b>' + f.nota + '</b>' : '')) +
+        '</p>' +
+
         '<div id="lig-feedback"></div>' +
         '<div class="rev-acoes">' +
-          '<button class="btn btn-neutro" id="lig-limpar">CANCELAR</button>' +
-          '<button class="btn btn-principal" id="lig-salvar">' + (salva ? "ATUALIZAR REGISTRO" : "SALVAR LIGAÇÃO") + '</button>' +
+          '<button class="btn btn-neutro" id="lig-limpar">FECHAR</button>' +
+          '<button class="btn btn-principal" id="lig-salvar">' + (ligacaoFeita(salva) ? "ATUALIZAR REGISTRO" : "SALVAR LIGAÇÃO") + '</button>' +
         '</div>' +
       '</div>';
     }
 
-    var lista = state.ligacoes.filter(function(l){
+    // ---- listas por etapa ----
+    var grupos = {cadastrada:[], ligada:[], nota:[]};
+    state.ligacoes.forEach(function(l){ grupos[faseLigacao(l)].push(l); });
+    var aba = grupos[state.ligacaoAba] ? state.ligacaoAba : "cadastrada";
+
+    var daAba = grupos[aba].filter(function(l){
       return !state.ligacaoSoAcomp || l.acompanhamento === "sim";
     });
-    var comAcomp = state.ligacoes.filter(function(l){ return l.acompanhamento === "sim"; }).length;
+    var comAcomp = grupos[aba].filter(function(l){ return l.acompanhamento === "sim"; }).length;
 
-    var linhas = lista.slice(0, 80).map(function(l){
+    var linhas = daAba.slice(0, 120).map(function(l){
+      var notaRA = notaDoRA(l.id);
       return '<button type="button" class="lig-linha" data-lig-abrir="' + esc(l.id) + '">' +
         '<span class="lig-linha-id">' + esc(l.id) + '</span>' +
-        '<span class="lig-linha-nota ' + faixaNota(Number(l.nota)) + '">' + (l.nota === "" || l.nota === null || l.nota === undefined ? "—" : Number(l.nota)) + '</span>' +
+        '<span class="lig-linha-nota ' + (typeof l.nota === "number" ? faixaNota(l.nota) : "") + '">' +
+          (typeof l.nota === "number" ? l.nota : "—") + '</span>' +
         '<span class="lig-linha-texto">' + esc(String(l.resumo || "").replace(/\s+/g, " ").slice(0, 110) || "Sem descrição") + '</span>' +
+        (notaRA !== null ? '<span class="selo selo-leitura">RA ' + notaRA + '</span>' : '') +
         (l.acompanhamento === "sim" ? '<span class="selo selo-aviso">Acompanhar</span>' : '') +
         '<span class="lig-linha-meta">' + esc((l.por || "") + (l.atualizadoEm || l.em ? " · " + dataHora(l.atualizadoEm || l.em) : "")) + '</span>' +
       '</button>';
     }).join('');
 
+    function botaoAbaLig(x){
+      return '<button class="aba ' + x.cor + (aba === x.chave ? " on" : "") + '" data-lig-aba="' + x.chave + '">' +
+        esc(x.rotulo) + ' (' + grupos[x.chave].length + ')</button>';
+    }
+
     var registradas = '<div class="cartao">' +
       '<div class="abas-linha">' +
-        '<h2>Ligações registradas (' + state.ligacoes.length + ')</h2>' +
+        '<div class="abas">' + FASES_LIG.map(botaoAbaLig).join('') + '</div>' +
         '<div class="dash-topo-acoes">' +
           '<button class="btn btn-neutro btn-mini filtro-meus' + (state.ligacaoSoAcomp ? " on" : "") + '" id="lig-filtro-acomp">' +
             (state.ligacaoSoAcomp ? "✓ " : "") + 'Com acompanhamento (' + comAcomp + ')</button>' +
         '</div>' +
       '</div>' +
       (linhas ? '<div class="lig-lista">' + linhas + '</div>'
-              : '<div class="vazio">' + (state.ligacaoSoAcomp ? "Nenhuma ligação marcada para acompanhamento." : "Nenhuma ligação registrada ainda.") + '</div>') +
+              : '<div class="vazio">' + (state.ligacaoSoAcomp
+                  ? "Nenhuma ligação marcada para acompanhamento nesta etapa."
+                  : "Nada em " + esc(rotuloFaseLig(aba)) + ".") + '</div>') +
     '</div>';
 
-    return busca + ficha + registradas;
+    return passo1 + ficha + registradas;
   }
 
   function guardarRascunhoLigacao(){
@@ -4442,11 +4523,28 @@ auto(true);
     if(pt) state.ligacaoForm.pontos = pt.value;
   }
 
+  async function anotarNoHistorico(id, texto){
+    var caso = null;
+    for(var i = 0; i < state.coleta.length; i++){
+      if(String(state.coleta[i].id) === String(id)) caso = state.coleta[i];
+    }
+    if(!caso) return;
+    var reg = {em:new Date().toISOString(), por:nomeExibido(state.currentUser), mudancas:texto};
+    try {
+      var nova = await db.ref("coleta/" + id + "/historico").push(reg);
+      caso.historico = caso.historico || {};
+      caso.historico[nova.key] = reg;
+    } catch(e){}
+  }
+
   async function buscarLigacao(idPedido){
     var campo = document.getElementById("lig-busca");
+    var campoResumo = document.getElementById("lig-novo-resumo");
+    var novoResumo = campoResumo ? campoResumo.value.trim() : "";
     var bruto = idPedido || (campo ? campo.value : state.ligacaoBusca);
     var id = digitos(String(bruto || ""));
     state.ligacaoBusca = id;
+    state.ligacaoNovoResumo = idPedido ? "" : novoResumo;
 
     if(!/^\d{6,15}$/.test(id)){
       state.ligacaoId = "";
@@ -4463,6 +4561,47 @@ auto(true);
     }
 
     var salva = acharLigacao(id);
+    var avisos = [];
+    if(!caso) avisos.push("Este ID não está na base ativa nem no arquivo.");
+
+    // passo 1: grava o protocolo só com a descrição
+    if(!salva && !idPedido){
+      if(!state.ligacaoNovoResumo){
+        state.ligacaoAviso = "Escreva a descrição resumida para adicionar o protocolo.";
+        state.ligacaoId = "";
+        state.ligacaoForm = null;
+        render();
+        var alvo = document.getElementById("lig-novo-resumo");
+        if(alvo) alvo.focus();
+        return;
+      }
+      var agora = new Date().toISOString();
+      var base = {
+        id: id,
+        resumo: state.ligacaoNovoResumo.slice(0, 1200),
+        pontos: "",
+        acompanhamento: "",
+        por: nomeExibido(state.currentUser),
+        porUsuario: meuUsuario(),
+        em: agora,
+        atualizadoEm: agora
+      };
+      try {
+        await db.ref("ligacoes/" + id).set(base);
+        state.ligacoes = [base].concat(state.ligacoes);
+        salva = base;
+        registrar("Protocolo adicionado às ligações", id);
+        anotarNoHistorico(id, "📞 Protocolo adicionado às ligações — " + base.resumo);
+        toast("Protocolo " + id + " adicionado. Agora é só registrar a ligação.");
+        state.ligacaoBusca = "";
+        state.ligacaoNovoResumo = "";
+      } catch(err){
+        state.ligacaoAviso = msgBanco(err);
+        render();
+        return;
+      }
+    }
+
     state.ligacaoId = id;
     state.ligacaoForm = salva
       ? {nota:(typeof salva.nota === "number" ? salva.nota : null),
@@ -4470,12 +4609,9 @@ auto(true);
          resumo:salva.resumo || "",
          pontos:salva.pontos || ""}
       : formLigacaoVazio();
-    state.ligacaoAviso = caso
-      ? ""
-      : "Este ID não está na base ativa nem no arquivo. Você pode registrar a ligação mesmo assim.";
+    if(salva) state.ligacaoAba = faseLigacao(salva);
+    state.ligacaoAviso = avisos.join(" ");
     render();
-    var alvo = document.getElementById("lig-resumo");
-    if(alvo && !salva) alvo.focus();
   }
 
   async function salvarLigacao(){
@@ -4492,11 +4628,12 @@ auto(true);
     function erro(msg){
       if(fb) fb.innerHTML = '<div class="aviso aviso-erro">' + esc(msg) + '</div>';
     }
+    if(!f.resumo) return erro("Escreva a descrição resumida do caso.");
     if(f.nota === null) return erro("Escolha a nota de 0 a 10.");
     if(f.acompanhamento !== "sim" && f.acompanhamento !== "nao") return erro("Informe se vai precisar de acompanhamento.");
-    if(!f.resumo) return erro("Escreva a descrição resumida do caso.");
 
     var salva = acharLigacao(id);
+    var jaTinha = ligacaoFeita(salva);
     var agora = new Date().toISOString();
     var dados = {
       id: id,
@@ -4514,9 +4651,12 @@ auto(true);
     try {
       await db.ref("ligacoes/" + id).set(dados);
       liberar("lig-salvar");
-      registrar((salva ? "Ligação atualizada" : "Ligação registrada") + " (nota " + dados.nota +
-        ", acompanhamento: " + (dados.acompanhamento === "sim" ? "sim" : "não") + ")", id);
-      toast(salva ? "Ligação atualizada." : "Ligação registrada.");
+      var descricao = (jaTinha ? "Ligação atualizada" : "Ligação registrada") +
+        " (nota " + dados.nota + ", acompanhamento: " + (dados.acompanhamento === "sim" ? "sim" : "não") + ")";
+      registrar(descricao, id);
+      anotarNoHistorico(id, "📞 " + descricao + (dados.pontos ? " — " + dados.pontos.replace(/\s+/g, " ").slice(0, 300) : ""));
+      toast(jaTinha ? "Ligação atualizada." : "Ligação registrada.");
+      state.ligacaoAba = (notaDoRA(id) === null) ? "ligada" : "nota";
       state.ligacaoId = "";
       state.ligacaoForm = null;
       state.ligacaoBusca = "";
@@ -5764,10 +5904,21 @@ auto(true);
     return !!eu && String(item.responsavel || "").toLowerCase() === eu;
   }
 
+  function seloTelefone(id){
+    var l = acharLigacao(id);
+    if(!l) return "";
+    var partes = ["Ligação registrada"];
+    if(typeof l.nota === "number") partes.push("nota " + l.nota);
+    if(l.acompanhamento === "sim") partes.push("precisa de acompanhamento");
+    else if(l.acompanhamento === "nao") partes.push("sem acompanhamento");
+    if(l.por) partes.push("por " + l.por);
+    return '<span class="selo-telefone" title="' + esc(partes.join(" · ")) + '" aria-label="Com ligação registrada">📞</span>';
+  }
+
   function idDoCaso(item){
-    return podeAbrirCaso(item)
+    return (podeAbrirCaso(item)
       ? '<button class="id-link" data-abrir-caso="' + esc(item.id) + '">' + esc(item.id) + '</button>'
-      : '<span class="mono">' + esc(item.id) + '</span>';
+      : '<span class="mono">' + esc(item.id) + '</span>') + seloTelefone(item.id);
   }
 
   function proximoCaso(){
@@ -6962,8 +7113,10 @@ auto(true);
     liga("lig-salvar", "click", salvarLigacao);
     liga("lig-copiar-id", "click", function(){ copiar(state.ligacaoId, "ID " + state.ligacaoId + " copiado."); });
     liga("lig-filtro-acomp", "click", function(){ state.ligacaoSoAcomp = !state.ligacaoSoAcomp; render(); });
+    liga("lig-novo-resumo", "input", function(){ state.ligacaoNovoResumo = this.value; });
     liga("lig-limpar", "click", function(){
-      state.ligacaoId = ""; state.ligacaoForm = null; state.ligacaoBusca = ""; state.ligacaoAviso = "";
+      state.ligacaoId = ""; state.ligacaoForm = null; state.ligacaoBusca = "";
+      state.ligacaoAviso = ""; state.ligacaoNovoResumo = "";
       render();
     });
     cada("[data-lig-nota]", function(b){
@@ -6979,6 +7132,12 @@ auto(true);
         if(!state.ligacaoForm) return;
         guardarRascunhoLigacao();
         state.ligacaoForm.acompanhamento = b.getAttribute("data-lig-acomp");
+        render();
+      });
+    });
+    cada("[data-lig-aba]", function(b){
+      b.addEventListener("click", function(){
+        state.ligacaoAba = b.getAttribute("data-lig-aba");
         render();
       });
     });
